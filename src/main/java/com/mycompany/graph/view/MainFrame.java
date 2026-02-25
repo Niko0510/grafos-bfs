@@ -4,16 +4,23 @@ import com.mycompany.graph.logic.GraphManager;
 import com.mycompany.graph.logic.JsonPersistenceImpl;
 import com.mycompany.graph.model.Graph;
 import com.mycompany.graph.model.Node;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.*;
+import javax.swing.border.CompoundBorder;
+import javax.swing.border.EmptyBorder;
 import javax.swing.border.TitledBorder;
 
 public class MainFrame extends JFrame {
 
     private final GraphManager graphManager = new GraphManager();
-    private final GraphPanel graphPanel;
+    private GraphPanel graphPanel;
     private final JsonPersistenceImpl persistence = new JsonPersistenceImpl();
     private Node lastStartNode = null;
     private Node lastTargetNode = null;
@@ -23,6 +30,293 @@ public class MainFrame extends JFrame {
     private JLabel lblPathLength;
 
     public MainFrame() {
+        setupWindow();
+        initGraphPanel();
+        initDashboard();
+        initControlPanels();
+        setupActionListeners();
+        updateGraphStats();
+    }
+
+    private void setupWindow() {
+        setTitle("Sistema de Gestión de Grafos (BFS)");
+        setSize(1000, 750); // Un poco más ancho para el dashboard
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
+
+        // Instrucciones en el tope
+        JLabel lblInstructions = new JLabel(" IZQUIERDO: Crear/Conectar | DERECHO: Menú | CTRL + DERECHO: Mover | Doble Click: Renombrar");
+        lblInstructions.setFont(new Font("Arial", Font.ITALIC, 11));
+        lblInstructions.setBorder(new EmptyBorder(5, 10, 5, 10));
+        add(lblInstructions, BorderLayout.NORTH);
+    }
+
+    private void initGraphPanel() {
+        graphPanel = new GraphPanel(graphManager, () -> updateGraphStats());
+        add(graphPanel, BorderLayout.CENTER);
+    }
+
+    private JTextField txtStartNode, txtEndNode;
+
+    private void initDashboard() {
+        JPanel sidePanel = new JPanel();
+        sidePanel.setLayout(new BoxLayout(sidePanel, BoxLayout.Y_AXIS));
+        sidePanel.setPreferredSize(new Dimension(260, 0));
+        sidePanel.setBorder(new CompoundBorder(
+                new TitledBorder("Dashboard / Rendimiento"),
+                new EmptyBorder(10, 15, 10, 15)
+        ));
+
+        // 1. Inicializar Labels
+        lblTotalNodes = new JLabel("Nodos: 0");
+        lblTotalEdges = new JLabel("Aristas: 0");
+        lblBfsTime = new JLabel("Tiempo BFS: 0.0000 ms");
+        lblBfsTime.setForeground(new Color(192, 57, 43));
+        lblPathLength = new JLabel("Longitud Ruta: 0 nodos");
+
+        // Estilo común
+        Font infoFont = new Font("Monospaced", Font.BOLD, 13);
+        for (JLabel lbl : new JLabel[]{lblTotalNodes, lblTotalEdges, lblBfsTime, lblPathLength}) {
+            lbl.setFont(infoFont);
+            lbl.setAlignmentX(Component.LEFT_ALIGNMENT);
+        }
+
+        JPanel inputPanel = new JPanel(new GridLayout(4, 1, 2, 2));
+        inputPanel.setMaximumSize(new Dimension(230, 100));
+        inputPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        txtStartNode = new JTextField();
+        txtEndNode = new JTextField();
+        inputPanel.add(new JLabel("Nodo Inicio (ej: 1):"));
+        inputPanel.add(txtStartNode);
+        inputPanel.add(new JLabel("Nodo Destino (ej: 5):"));
+        inputPanel.add(txtEndNode);
+
+        sidePanel.add(lblTotalNodes);
+        sidePanel.add(lblTotalEdges);
+
+        sidePanel.add(Box.createRigidArea(new Dimension(0, 15)));
+        sidePanel.add(new JSeparator(JSeparator.HORIZONTAL));
+        sidePanel.add(Box.createRigidArea(new Dimension(0, 15)));
+
+        sidePanel.add(inputPanel);
+
+        sidePanel.add(Box.createRigidArea(new Dimension(0, 15)));
+        sidePanel.add(new JSeparator(JSeparator.HORIZONTAL));
+        sidePanel.add(Box.createRigidArea(new Dimension(0, 15)));
+
+        sidePanel.add(lblBfsTime);
+        sidePanel.add(Box.createRigidArea(new Dimension(0, 5)));
+        sidePanel.add(lblPathLength);
+
+        sidePanel.add(Box.createVerticalGlue());
+
+        add(sidePanel, BorderLayout.EAST);
+    }
+    private JButton btnGenerate, btnBFS, btnSave, btnLoad, btnAnimate, btnLayout, btnClear;
+    private JTextField txtNumNodes;
+    private JSlider sldDensity;
+
+    private void initControlPanels() {
+        JPanel southContainer = new JPanel(new GridLayout(2, 1));
+
+        // Generador Aleatorio
+        JPanel randomPanel = new JPanel();
+        randomPanel.setBorder(new TitledBorder("Generador Aleatorio"));
+        btnLayout = new JButton("Ordenar Grafo");
+        txtNumNodes = new JTextField("10", 4);
+        sldDensity = new JSlider(0, 100, 20);
+        btnGenerate = new JButton("Generar Grafo");
+
+        randomPanel.add(btnLayout);
+        randomPanel.add(new JLabel("Nodos:"));
+        randomPanel.add(txtNumNodes);
+        randomPanel.add(new JLabel("Densidad:"));
+        randomPanel.add(sldDensity);
+        randomPanel.add(btnGenerate);
+
+        // Acciones Principales
+        JPanel controlPanel = new JPanel();
+        btnBFS = new JButton("Ejecutar BFS");
+        btnAnimate = new JButton("Animar Ruta");
+        btnSave = new JButton("Guardar");
+        btnLoad = new JButton("Cargar");
+        btnClear = new JButton("Limpiar Todo");
+
+        controlPanel.add(btnBFS);
+        controlPanel.add(btnAnimate);
+        controlPanel.add(btnSave);
+        controlPanel.add(btnLoad);
+        controlPanel.add(btnClear);
+
+        southContainer.add(randomPanel);
+        southContainer.add(controlPanel);
+        add(southContainer, BorderLayout.SOUTH);
+    }
+
+    private void setupActionListeners() {
+
+        // --- BOTÓN: GENERAR GRAFO ALEATORIO ---
+        btnGenerate.addActionListener(e -> {
+            try {
+                int numNodes = Integer.parseInt(txtNumNodes.getText());
+                if (numNodes <= 0) {
+                    throw new NumberFormatException();
+                }
+
+                if (numNodes > 100) {
+                    int confirm = JOptionPane.showConfirmDialog(this,
+                            "Generar más de 100 nodos puede ralentizar la visualización. ¿Continuar?");
+                    if (confirm != JOptionPane.YES_OPTION) {
+                        return;
+                    }
+                }
+
+                // Generar y limpiar estados
+                graphManager.generateRandom(numNodes, sldDensity.getValue(), graphPanel.getWidth(), graphPanel.getHeight());
+                lastStartNode = null;
+                lastTargetNode = null;
+                graphPanel.setHighlightedPath(new ArrayList<>());
+
+                updateGraphStats();
+                graphPanel.repaint();
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Número de nodos inválido.", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
+        // --- BOTÓN: EJECUTAR BFS (Desde campos fijos) ---
+        btnBFS.addActionListener(e -> {
+            String startInput = txtStartNode.getText().trim();
+            String targetInput = txtEndNode.getText().trim();
+
+            if (startInput.isEmpty() || targetInput.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Por favor, ingresa inicio y fin en el panel derecho.");
+                return;
+            }
+
+            lastStartNode = null;
+            lastTargetNode = null;
+
+            for (Node n : graphManager.getGraph().getNodes()) {
+                if (n.getLabel().equalsIgnoreCase(startInput) || n.getLabel().equalsIgnoreCase("N" + startInput)) {
+                    lastStartNode = n;
+                }
+                if (n.getLabel().equalsIgnoreCase(targetInput) || n.getLabel().equalsIgnoreCase("N" + targetInput)) {
+                    lastTargetNode = n;
+                }
+            }
+
+            if (lastStartNode != null && lastTargetNode != null) {
+                // Medición de rendimiento
+                long startTime = System.nanoTime();
+                List<Node> path = graphManager.calculateBFS(lastStartNode, lastTargetNode);
+                long endTime = System.nanoTime();
+
+                double durationMs = (endTime - startTime) / 1_000_000.0;
+
+                if (path.isEmpty()) {
+                    lblBfsTime.setText("Tiempo BFS: " + String.format("%.4f", durationMs) + " ms");
+                    lblPathLength.setText("Longitud: Inalcanzable");
+                    graphPanel.setHighlightedPath(new ArrayList<>());
+                } else {
+                    lblBfsTime.setText("Tiempo BFS: " + String.format("%.4f", durationMs) + " ms");
+
+                    lblPathLength.setText("Ruta: " + path.size() + " nodos");
+                    graphPanel.setHighlightedPath(path);
+                }
+            } else {
+                JOptionPane.showMessageDialog(this, "Nodos no encontrados. Verifica los nombres/números.");
+            }
+            graphPanel.repaint();
+        });
+
+        // --- BOTÓN: ANIMAR RUTA (Usa la memoria del último BFS) ---
+        btnAnimate.addActionListener(e -> {
+            if (lastStartNode == null || lastTargetNode == null) {
+                JOptionPane.showMessageDialog(this, "Primero ejecuta un BFS para definir la ruta.");
+                return;
+            }
+            List<Node> path = graphManager.calculateBFS(lastStartNode, lastTargetNode);
+            if (!path.isEmpty()) {
+                graphPanel.animatePath(path);
+            }
+        });
+
+        // --- BOTÓN: ORDENAR GRAFO (Layout Animado) ---
+        btnLayout.addActionListener(e -> {
+            Timer layoutTimer = new Timer(20, new java.awt.event.ActionListener() {
+                int iterations = 0;
+
+                @Override
+                public void actionPerformed(java.awt.event.ActionEvent evt) {
+                    graphManager.applyForceLayoutStep(graphPanel.getWidth(), graphPanel.getHeight());
+                    graphPanel.repaint();
+                    iterations++;
+                    if (iterations > 60) {
+                        ((Timer) evt.getSource()).stop();
+                    }
+                }
+            });
+            layoutTimer.start();
+        });
+
+        // --- BOTÓN: GUARDAR ---
+        btnSave.addActionListener(e -> {
+            JFileChooser fileChooser = new JFileChooser();
+            if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+                try {
+                    String path = fileChooser.getSelectedFile().getAbsolutePath();
+                    if (!path.toLowerCase().endsWith(".json")) {
+                        path += ".json";
+                    }
+                    persistence.save(graphManager.getGraph(), path);
+                    JOptionPane.showMessageDialog(this, "Grafo guardado.");
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(this, "Error al guardar: " + ex.getMessage());
+                }
+            }
+        });
+
+        // --- BOTÓN: CARGAR ---
+        btnLoad.addActionListener(e -> {
+            JFileChooser fileChooser = new JFileChooser();
+            if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+                try {
+                    Graph loadedGraph = persistence.load(fileChooser.getSelectedFile().getAbsolutePath());
+                    graphManager.setGraph(loadedGraph);
+
+                    // Resetear estado visual
+                    lastStartNode = null;
+                    lastTargetNode = null;
+                    txtStartNode.setText("");
+                    txtEndNode.setText("");
+                    graphPanel.setHighlightedPath(new ArrayList<>());
+
+                    updateGraphStats();
+                    graphPanel.repaint();
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(this, "Archivo inválido.");
+                }
+            }
+        });
+
+        btnClear.addActionListener(e -> {
+            if (JOptionPane.showConfirmDialog(this, "¿Borrar todo?") == JOptionPane.YES_OPTION) {
+                graphManager.clearGraph();
+                lastStartNode = null;
+                lastTargetNode = null;
+                txtStartNode.setText("");
+                txtEndNode.setText("");
+                lblBfsTime.setText("Tiempo BFS: 0 ms");
+                lblPathLength.setText("Longitud Ruta: 0");
+                graphPanel.setHighlightedPath(new ArrayList<>());
+                updateGraphStats();
+                graphPanel.repaint();
+            }
+        });
+    }
+
+    /*public MainFrame() {
 
         // 1. Configuración de la Ventana
         setTitle("Sistema de Gestión de Grafos (BFS)");
@@ -274,8 +568,7 @@ public class MainFrame extends JFrame {
                 updateGraphStats(); // Si tienes el Dashboard
             }
         });
-    }
-
+    }*/
     private void updateGraphStats() {
         int nodes = graphManager.getGraph().getNodes().size();
         int edges = graphManager.getGraph().getEdges().size();
