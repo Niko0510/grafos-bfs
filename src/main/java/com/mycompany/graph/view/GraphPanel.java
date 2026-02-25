@@ -18,8 +18,11 @@ public class GraphPanel extends JPanel {
     private Node draggingNode = null;
     private Timer animationTimer;
 
-    public GraphPanel(GraphManager graphManager) {
-        this.graphManager = graphManager;
+    private Runnable onUpdate;
+
+    public GraphPanel(GraphManager gm, Runnable onUpdate) {
+        this.graphManager = gm;
+        this.onUpdate = onUpdate;
         setBackground(Color.WHITE);
 
         addMouseListener(new MouseAdapter() {
@@ -66,6 +69,7 @@ public class GraphPanel extends JPanel {
                     }
                 }
                 repaint();
+                onUpdate.run();
             }
         });
 

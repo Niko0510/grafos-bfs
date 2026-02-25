@@ -17,16 +17,21 @@ public class MainFrame extends JFrame {
     private final JsonPersistenceImpl persistence = new JsonPersistenceImpl();
     private Node lastStartNode = null;
     private Node lastTargetNode = null;
+    private JLabel lblTotalNodes;
+    private JLabel lblTotalEdges;
+    private JLabel lblBfsTime;
+    private JLabel lblPathLength;
 
     public MainFrame() {
+
         // 1. Configuración de la Ventana
         setTitle("Sistema de Gestión de Grafos (BFS)");
         setSize(900, 700);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
 
-        // 2. Inicialización del Panel de Dibujo (Centro)
-        graphPanel = new GraphPanel(graphManager);
+        graphPanel = new GraphPanel(graphManager, () -> updateGraphStats());
+
         add(graphPanel, BorderLayout.CENTER);
         JLabel lblInstructions = new JLabel(" IZQUIERDO: Crear/Conectar Nodos | DERECHO sobre nodo: Eliminar");
         lblInstructions.setFont(new Font("Arial", Font.ITALIC, 11));
@@ -38,7 +43,36 @@ public class MainFrame extends JFrame {
         // --- Sub-panel: Generador Aleatorio ---
         JPanel randomPanel = new JPanel();
         randomPanel.setBorder(new TitledBorder("Generador Aleatorio"));
+        JPanel sidePanel = new JPanel();
+        sidePanel.setLayout(new BoxLayout(sidePanel, BoxLayout.Y_AXIS));
+        sidePanel.setBorder(new TitledBorder("Dashboard / Rendimiento"));
+        sidePanel.setPreferredSize(new Dimension(220, 0));
 
+        lblTotalNodes = new JLabel("Nodos: 0");
+        lblTotalEdges = new JLabel("Aristas: 0");
+        lblBfsTime = new JLabel("Tiempo BFS: 0 ms");
+        lblPathLength = new JLabel("Longitud Ruta: 0");
+
+        // Estilo para que se vea más profesional
+        Font infoFont = new Font("Monospaced", Font.BOLD, 13);
+        lblTotalNodes.setFont(infoFont);
+        lblTotalEdges.setFont(infoFont);
+        lblBfsTime.setFont(infoFont);
+        lblBfsTime.setForeground(new Color(192, 57, 43)); // Rojo para resaltar tiempo
+        lblPathLength.setFont(infoFont);
+
+        sidePanel.add(lblTotalNodes);
+        sidePanel.add(Box.createRigidArea(new Dimension(0, 10))); // Espaciador
+        sidePanel.add(lblTotalEdges);
+        sidePanel.add(Box.createRigidArea(new Dimension(0, 10)));
+        sidePanel.add(new JSeparator());
+        sidePanel.add(Box.createRigidArea(new Dimension(0, 10)));
+        sidePanel.add(lblBfsTime);
+        sidePanel.add(Box.createRigidArea(new Dimension(0, 10)));
+        sidePanel.add(lblPathLength);
+
+        // Lo añadimos a la derecha (EAST)
+        add(sidePanel, BorderLayout.EAST);
         JTextField txtNumNodes = new JTextField("10", 5);
         JSlider sldDensity = new JSlider(0, 100, 20);
         sldDensity.setToolTipText("Densidad de conexiones");
@@ -127,17 +161,26 @@ public class MainFrame extends JFrame {
             }
 
             if (lastStartNode != null && lastTargetNode != null) {
+                long startTime = System.nanoTime();
+
                 List<Node> path = graphManager.calculateBFS(lastStartNode, lastTargetNode);
+
+                long endTime = System.nanoTime();
+
+                double durationMs = (endTime - startTime) / 1_000_000.0;
+
                 if (path.isEmpty()) {
+                    lblBfsTime.setText("Tiempo BFS: " + String.format("%.4f", durationMs) + " ms");
+                    lblPathLength.setText("Longitud Ruta: 0");
                     JOptionPane.showMessageDialog(this, "Destino inalcanzable.");
-                    graphPanel.setHighlightedPath(new ArrayList<>());
                 } else {
-                    graphPanel.setHighlightedPath(path); // Mostrar estático primero
-                    JOptionPane.showMessageDialog(this, "Ruta calculada.");
+                    graphPanel.setHighlightedPath(path);
+
+                    lblBfsTime.setText("Tiempo BFS: " + String.format("%.4f", durationMs) + " ms");
+                    lblPathLength.setText("Longitud Ruta: " + (path.size() - 1) + " saltos");
                 }
-            } else {
-                JOptionPane.showMessageDialog(this, "Nodos no encontrados.");
             }
+            updateGraphStats();
         });
         // Botón: Guardar
         btnSave.addActionListener(e -> {
@@ -199,6 +242,13 @@ public class MainFrame extends JFrame {
                 JOptionPane.showMessageDialog(this, "La ruta guardada ya no es válida o es inalcanzable.");
             }
         });
+    }
+
+    private void updateGraphStats() {
+        int nodes = graphManager.getGraph().getNodes().size();
+        int edges = graphManager.getGraph().getEdges().size();
+        lblTotalNodes.setText("Nodos: " + nodes);
+        lblTotalEdges.setText("Aristas: " + edges);
     }
 
     public static void main(String[] args) {
