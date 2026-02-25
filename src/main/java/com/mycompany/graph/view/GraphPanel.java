@@ -66,26 +66,49 @@ public class GraphPanel extends JPanel {
         Graphics2D g2 = (Graphics2D) g;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        // Dibujar Aristas
-        g2.setColor(Color.BLACK);
+        // 1. Dibujar Aristas (Conexiones)
+        g2.setStroke(new BasicStroke(2)); // Líneas un poco más gruesas
+        g2.setColor(Color.LIGHT_GRAY);
         for (Edge edge : graphManager.getGraph().getEdges()) {
             g2.drawLine(edge.getSource().getX(), edge.getSource().getY(),
                     edge.getDestination().getX(), edge.getDestination().getY());
         }
 
-        // Dibujar Nodos
+        // 2. Dibujar Nodos
         for (Node n : graphManager.getGraph().getNodes()) {
-            if (highlightedPath.contains(n)) {
-                g2.setColor(Color.GREEN); // Resaltar ruta
-            } else if (n.equals(selectedNode)) {
-                g2.setColor(Color.ORANGE); // Nodo seleccionado para arista
+            int x = n.getX();
+            int y = n.getY();
+
+            // Determinar color del nodo
+            if (n.equals(selectedNode)) {
+                g2.setColor(Color.ORANGE);
+            } else if (highlightedPath.contains(n)) {
+                g2.setColor(new Color(46, 204, 113)); // Un verde más bonito
             } else {
-                g2.setColor(Color.BLUE);
+                g2.setColor(new Color(52, 152, 219)); // Un azul más bonito
             }
 
-            g2.fillOval(n.getX() - 15, n.getY() - 15, 30, 30);
+            // Dibujar el círculo del nodo
+            g2.fillOval(x - 15, y - 15, 30, 30);
             g2.setColor(Color.BLACK);
-            g2.drawString(n.getLabel(), n.getX() - 10, n.getY() - 20);
+            g2.drawOval(x - 15, y - 15, 30, 30);
+
+            // Dibujar la etiqueta del nodo (N1, N2...)
+            g2.setFont(new Font("Arial", Font.BOLD, 12));
+            g2.drawString(n.getLabel(), x - 10, y - 20);
+
+            if (highlightedPath.contains(n)) {
+                int orden = highlightedPath.indexOf(n) + 1;
+
+                g2.setColor(Color.BLACK);
+                g2.fillOval(x + 8, y - 25, 18, 18);
+
+                // Dibujar el número en blanco
+                g2.setColor(Color.WHITE);
+                g2.setFont(new Font("Arial", Font.BOLD, 10));
+                int offset = (orden >= 10) ? 3 : 6;
+                g2.drawString(String.valueOf(orden), x + offset + 8, y - 13);
+            }
         }
     }
 }

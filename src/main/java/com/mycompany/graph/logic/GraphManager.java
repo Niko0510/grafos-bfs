@@ -3,11 +3,13 @@ package com.mycompany.graph.logic;
 import com.mycompany.graph.model.Graph;
 import com.mycompany.graph.model.Node;
 import java.util.List;
+import java.util.Random;
 import java.util.UUID;
 
 public class GraphManager {
 
     private Graph graph;
+    private final Random random = new Random();
 
     public GraphManager() {
         this.graph = new Graph();
@@ -39,4 +41,32 @@ public class GraphManager {
     public void setGraph(Graph graph) {
         this.graph = graph;
     }
+
+    public void clearGraph() {
+        this.graph = new Graph();
+    }
+
+    public void generateRandom(int numNodes, int density, int width, int height) {
+        clearGraph();
+
+        // 1. Crear Nodos en posiciones aleatorias
+        for (int i = 1; i <= numNodes; i++) {
+            int x = random.nextInt(width - 60) + 30;
+            int y = random.nextInt(height - 60) + 30;
+            addNode("N" + i, x, y);
+        }
+
+        var nodes = graph.getNodes();
+        double probability = density / 100.0;
+
+        for (int i = 0; i < nodes.size(); i++) {
+            for (int j = i + 1; j < nodes.size(); j++) {
+                // Si el número aleatorio es menor a la probabilidad, conectamos
+                if (random.nextDouble() < probability) {
+                    addEdge(nodes.get(i), nodes.get(j));
+                }
+            }
+        }
+    }
+
 }
