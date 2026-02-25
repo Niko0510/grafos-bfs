@@ -16,6 +16,7 @@ public class GraphPanel extends JPanel {
     private List<Node> highlightedPath = new ArrayList<>();
     private Node selectedNode = null;
     private Node draggingNode = null;
+    private Timer animationTimer;
 
     public GraphPanel(GraphManager graphManager) {
         this.graphManager = graphManager;
@@ -82,6 +83,32 @@ public class GraphPanel extends JPanel {
                 }
             }
         });
+    }
+
+    public void animatePath(List<Node> fullPath) {
+        if (animationTimer != null && animationTimer.isRunning()) {
+            animationTimer.stop();
+        }
+
+        this.highlightedPath = new ArrayList<>();
+        repaint();
+
+        animationTimer = new Timer(500, new java.awt.event.ActionListener() {
+            int index = 0;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                if (index < fullPath.size()) {
+                    highlightedPath.add(fullPath.get(index));
+                    index++;
+                    repaint();
+                } else {
+                    ((Timer) e.getSource()).stop();
+                }
+            }
+        });
+
+        animationTimer.start();
     }
 
     private void handleNormalClicks(MouseEvent e) {
@@ -165,6 +192,21 @@ public class GraphPanel extends JPanel {
         g2.setStroke(new BasicStroke(2)); // Líneas un poco más gruesas
         g2.setColor(Color.LIGHT_GRAY);
         for (Edge edge : graphManager.getGraph().getEdges()) {
+            if (highlightedPath.contains(edge.getSource()) && highlightedPath.contains(edge.getDestination())) {
+                int idx1 = highlightedPath.indexOf(edge.getSource());
+                int idx2 = highlightedPath.indexOf(edge.getDestination());
+
+                if (Math.abs(idx1 - idx2) == 1) {
+                    g2.setColor(new Color(46, 204, 113));
+                    g2.setStroke(new BasicStroke(4));
+                } else {
+                    g2.setColor(Color.LIGHT_GRAY);
+                    g2.setStroke(new BasicStroke(1));
+                }
+            } else {
+                g2.setColor(Color.LIGHT_GRAY);
+                g2.setStroke(new BasicStroke(1));
+            }
             g2.drawLine(edge.getSource().getX(), edge.getSource().getY(),
                     edge.getDestination().getX(), edge.getDestination().getY());
         }

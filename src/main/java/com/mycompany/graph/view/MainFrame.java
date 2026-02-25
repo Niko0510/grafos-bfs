@@ -2,8 +2,10 @@ package com.mycompany.graph.view;
 
 import com.mycompany.graph.logic.GraphManager;
 import com.mycompany.graph.logic.JsonPersistenceImpl;
+import com.mycompany.graph.model.Graph;
 import com.mycompany.graph.model.Node;
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
@@ -13,6 +15,8 @@ public class MainFrame extends JFrame {
     private final GraphManager graphManager = new GraphManager();
     private final GraphPanel graphPanel;
     private final JsonPersistenceImpl persistence = new JsonPersistenceImpl();
+    private Node lastStartNode = null;
+    private Node lastTargetNode = null;
 
     public MainFrame() {
         // 1. Configuración de la Ventana
@@ -39,6 +43,7 @@ public class MainFrame extends JFrame {
         JSlider sldDensity = new JSlider(0, 100, 20);
         sldDensity.setToolTipText("Densidad de conexiones");
         JButton btnGenerate = new JButton("Generar Grafo");
+        JButton btnAnimate = new JButton("Animar Ruta");
 
         randomPanel.add(new JLabel("Nodos:"));
         randomPanel.add(txtNumNodes);
@@ -55,7 +60,7 @@ public class MainFrame extends JFrame {
         controlPanel.add(btnBFS);
         controlPanel.add(btnSave);
         controlPanel.add(btnLoad);
-
+        controlPanel.add(btnAnimate);
         // Agregar sub-paneles al contenedor sur
         southContainer.add(randomPanel);
         southContainer.add(controlPanel);
@@ -70,16 +75,19 @@ public class MainFrame extends JFrame {
                     throw new NumberFormatException();
                 }
 
-                if (numNodes > 500) {
+                if (numNodes > 100) {
                     int confirm = JOptionPane.showConfirmDialog(this,
-                            "Generar más de 500 nodos puede ralentizar la visualización. ¿Continuar?");
+                            "Generar más de 100 nodos puede ralentizar la visualización. ¿Continuar?");
                     if (confirm != JOptionPane.YES_OPTION) {
                         return;
                     }
                 }
 
                 graphManager.generateRandom(numNodes, sldDensity.getValue(), graphPanel.getWidth(), graphPanel.getHeight());
-                graphPanel.setHighlightedPath(new java.util.ArrayList<>()); // Limpiar ruta previa
+
+                lastStartNode = null;
+                lastTargetNode = null;
+                graphPanel.setHighlightedPath(new ArrayList<>());
                 graphPanel.repaint();
 
             } catch (NumberFormatException ex) {
@@ -90,73 +98,105 @@ public class MainFrame extends JFrame {
 
         // Botón: Ejecutar BFS
         btnBFS.addActionListener(e -> {
-            String startInput = JOptionPane.showInputDialog(this, "Número del Nodo de Inicio (ej. 1):");
-            if (startInput == null) {
-                return;
-            }
-            String targetInput = JOptionPane.showInputDialog(this, "Número del Nodo Destino (ej. 5):");
-            if (targetInput == null) {
+            // Pedir datos
+            String startInput = JOptionPane.showInputDialog(this, "Número del Nodo de Inicio:");
+            String targetInput = JOptionPane.showInputDialog(this, "Número del Nodo Destino:");
+
+            if (startInput == null || targetInput == null) {
                 return;
             }
 
             if (!startInput.trim().matches("\\d+") || !targetInput.trim().matches("\\d+")) {
-                JOptionPane.showMessageDialog(this,
-                        "Entrada inválida. Por favor, ingrese solo números enteros positivos.",
-                        "Error de formato",
-                        JOptionPane.ERROR_MESSAGE);
-                return; // Detiene la ejecución si hay letras o símbolos
+                JOptionPane.showMessageDialog(this, "Solo números positivos.");
+                return;
             }
 
-            Node start = null;
-            Node target = null;
+            // Buscar y asignar a las variables globales de la clase
+            lastStartNode = null;
+            lastTargetNode = null;
             String startLabel = "N" + startInput.trim();
             String targetLabel = "N" + targetInput.trim();
 
             for (Node n : graphManager.getGraph().getNodes()) {
                 if (n.getLabel().equalsIgnoreCase(startLabel)) {
-                    start = n;
+                    lastStartNode = n;
                 }
                 if (n.getLabel().equalsIgnoreCase(targetLabel)) {
-                    target = n;
+                    lastTargetNode = n;
                 }
             }
 
-            if (start != null && target != null) {
-                List<Node> path = graphManager.calculateBFS(start, target);
+            if (lastStartNode != null && lastTargetNode != null) {
+                List<Node> path = graphManager.calculateBFS(lastStartNode, lastTargetNode);
                 if (path.isEmpty()) {
-                    JOptionPane.showMessageDialog(this, "No existe un camino entre " + startLabel + " y " + targetLabel);
-                    graphPanel.setHighlightedPath(new java.util.ArrayList<>());
+                    JOptionPane.showMessageDialog(this, "Destino inalcanzable.");
+                    graphPanel.setHighlightedPath(new ArrayList<>());
                 } else {
-                    graphPanel.setHighlightedPath(path);
-                    JOptionPane.showMessageDialog(this, "¡Ruta encontrada! Pasos: " + path.size());
+                    graphPanel.setHighlightedPath(path); // Mostrar estático primero
+                    JOptionPane.showMessageDialog(this, "Ruta calculada.");
                 }
             } else {
-                JOptionPane.showMessageDialog(this,
-                        "Uno o ambos nodos no existen en el grafo actual.\n"
-                        + "Asegúrate de que existan los nodos " + startLabel + " y " + targetLabel,
-                        "Nodos no encontrados",
-                        JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Nodos no encontrados.");
             }
         });
         // Botón: Guardar
         btnSave.addActionListener(e -> {
-            try {
-                persistence.save(graphManager.getGraph(), "grafo.json");
-                JOptionPane.showMessageDialog(this, "Grafo guardado en 'grafo.json'.");
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Error al guardar: " + ex.getMessage());
+            JFileChooser fileChooser = new JFileChooser();
+            fileChooser.setDialogTitle("Guardar Grafo");
+            fileChooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Archivos JSON", "json"));
+
+            if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+                try {
+                    String path = fileChooser.getSelectedFile().getAbsolutePath();
+                    if (!path.toLowerCase().endsWith(".json")) {
+                        path += ".json";
+                    }
+                    persistence.save(graphManager.getGraph(), path);
+                    JOptionPane.showMessageDialog(this, "Grafo guardado exitosamente en:\n" + path);
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(this, "Error al guardar: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         });
 
-        // Botón: Cargar
+// Botón: Cargar con Selector de Archivos
         btnLoad.addActionListener(e -> {
-            try {
-                graphManager.setGraph(persistence.load("grafo.json"));
-                graphPanel.setHighlightedPath(new java.util.ArrayList<>()); // Limpiar ruta al cargar
-                graphPanel.repaint();
-                JOptionPane.showMessageDialog(this, "Grafo cargado correctamente.");
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Error al cargar: " + ex.getMessage());
+            JFileChooser fileChooser = new JFileChooser();
+            fileChooser.setDialogTitle("Abrir Grafo");
+            fileChooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Archivos JSON", "json"));
+
+            if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+                try {
+                    String path = fileChooser.getSelectedFile().getAbsolutePath();
+                    Graph loadedGraph = persistence.load(path);
+
+                    graphManager.setGraph(loadedGraph);
+                    graphPanel.setHighlightedPath(new java.util.ArrayList<>()); // Limpiar rutas previas
+                    graphPanel.repaint();
+                    lastStartNode = null;
+                    lastTargetNode = null;
+
+                    JOptionPane.showMessageDialog(this, "Grafo cargado correctamente.");
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(this, "Error al cargar: El archivo no es válido.", "Error", JOptionPane.ERROR_MESSAGE);
+                    ex.printStackTrace();
+                }
+            }
+        });
+
+        btnAnimate.addActionListener(e -> {
+            if (lastStartNode == null || lastTargetNode == null) {
+                JOptionPane.showMessageDialog(this, "No hay una ruta previa. Por favor, define el inicio y fin.");
+                btnBFS.doClick();
+                return;
+            }
+
+            List<Node> path = graphManager.calculateBFS(lastStartNode, lastTargetNode);
+
+            if (!path.isEmpty()) {
+                graphPanel.animatePath(path); // Ejecuta la animación en el panel
+            } else {
+                JOptionPane.showMessageDialog(this, "La ruta guardada ya no es válida o es inalcanzable.");
             }
         });
     }

@@ -22,4 +22,12 @@ public class Edge {
     public String toString() {
         return source.getLabel() + " -> " + destination.getLabel();
     }
+
+    public void setSource(Node s) {
+        this.source = s;
+    }
+
+    public void setDestination(Node d) {
+        this.destination = d;
+    }
 }
