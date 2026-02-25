@@ -24,7 +24,10 @@ public class MainFrame extends JFrame {
         // 2. Inicialización del Panel de Dibujo (Centro)
         graphPanel = new GraphPanel(graphManager);
         add(graphPanel, BorderLayout.CENTER);
-
+        JLabel lblInstructions = new JLabel(" IZQUIERDO: Crear/Conectar Nodos | DERECHO sobre nodo: Eliminar");
+        lblInstructions.setFont(new Font("Arial", Font.ITALIC, 11));
+        lblInstructions.setForeground(Color.GRAY);
+        add(lblInstructions, BorderLayout.NORTH);
         // 3. Creación del Panel Inferior (Contenedor de Controles)
         JPanel southContainer = new JPanel(new GridLayout(2, 1));
 
@@ -87,11 +90,27 @@ public class MainFrame extends JFrame {
 
         // Botón: Ejecutar BFS
         btnBFS.addActionListener(e -> {
-            String startLabel = JOptionPane.showInputDialog(this, "Nodo de Inicio (ej. N1):");
-            String targetLabel = JOptionPane.showInputDialog(this, "Nodo Destino (ej. N5):");
+            String startInput = JOptionPane.showInputDialog(this, "Número del Nodo de Inicio (ej. 1):");
+            if (startInput == null) {
+                return;
+            }
+            String targetInput = JOptionPane.showInputDialog(this, "Número del Nodo Destino (ej. 5):");
+            if (targetInput == null) {
+                return;
+            }
+
+            if (!startInput.trim().matches("\\d+") || !targetInput.trim().matches("\\d+")) {
+                JOptionPane.showMessageDialog(this,
+                        "Entrada inválida. Por favor, ingrese solo números enteros positivos.",
+                        "Error de formato",
+                        JOptionPane.ERROR_MESSAGE);
+                return; // Detiene la ejecución si hay letras o símbolos
+            }
 
             Node start = null;
             Node target = null;
+            String startLabel = "N" + startInput.trim();
+            String targetLabel = "N" + targetInput.trim();
 
             for (Node n : graphManager.getGraph().getNodes()) {
                 if (n.getLabel().equalsIgnoreCase(startLabel)) {
@@ -105,17 +124,20 @@ public class MainFrame extends JFrame {
             if (start != null && target != null) {
                 List<Node> path = graphManager.calculateBFS(start, target);
                 if (path.isEmpty()) {
-                    JOptionPane.showMessageDialog(this, "El destino es inalcanzable desde el inicio seleccionado.");
+                    JOptionPane.showMessageDialog(this, "No existe un camino entre " + startLabel + " y " + targetLabel);
                     graphPanel.setHighlightedPath(new java.util.ArrayList<>());
                 } else {
                     graphPanel.setHighlightedPath(path);
-                    JOptionPane.showMessageDialog(this, "¡Ruta más corta encontrada!");
+                    JOptionPane.showMessageDialog(this, "¡Ruta encontrada! Pasos: " + path.size());
                 }
             } else {
-                JOptionPane.showMessageDialog(this, "Asegúrate de escribir nombres válidos (ej. N1).");
+                JOptionPane.showMessageDialog(this,
+                        "Uno o ambos nodos no existen en el grafo actual.\n"
+                        + "Asegúrate de que existan los nodos " + startLabel + " y " + targetLabel,
+                        "Nodos no encontrados",
+                        JOptionPane.WARNING_MESSAGE);
             }
         });
-
         // Botón: Guardar
         btnSave.addActionListener(e -> {
             try {

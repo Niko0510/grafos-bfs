@@ -30,8 +30,14 @@ public class Graph {
     public void removeNode(Node node) {
         // Eliminar el nodo
         nodes.remove(node);
-        // Eliminar todas las aristas conectadas a este nodo
         edges.removeIf(edge -> edge.getSource().equals(node) || edge.getDestination().equals(node));
+    }
+
+    public void removeEdge(Node source, Node destination) {
+        edges.removeIf(e
+                -> (e.getSource().equals(source) && e.getDestination().equals(destination))
+                || (e.getSource().equals(destination) && e.getDestination().equals(source))
+        );
     }
 
     /**

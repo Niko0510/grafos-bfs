@@ -14,7 +14,8 @@ public class GraphPanel extends JPanel {
 
     private final GraphManager graphManager;
     private List<Node> highlightedPath = new ArrayList<>();
-    private Node selectedNode = null; // Para crear aristas entre dos nodos
+    private Node selectedNode = null;
+    private Node draggingNode = null;
 
     public GraphPanel(GraphManager graphManager) {
         this.graphManager = graphManager;
@@ -22,28 +23,122 @@ public class GraphPanel extends JPanel {
 
         addMouseListener(new MouseAdapter() {
             @Override
+            public void mousePressed(MouseEvent e) {
+                if (e.isControlDown() && SwingUtilities.isRightMouseButton(e)) {
+                    draggingNode = findNodeAt(e.getX(), e.getY());
+                }
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                // Finalizar arrastre
+                draggingNode = null;
+            }
+
+            @Override
             public void mouseClicked(MouseEvent e) {
-                // Si clic izquierdo: Crear Nodo
+                if (e.isControlDown()) {
+                    return;
+                }
+
+                Node clickedNode = findNodeAt(e.getX(), e.getY());
+
                 if (SwingUtilities.isLeftMouseButton(e)) {
-                    String name = "N" + (graphManager.getGraph().getNodes().size() + 1);
-                    graphManager.addNode(name, e.getX(), e.getY());
-                } // Si clic derecho: Seleccionar para arista
-                else if (SwingUtilities.isRightMouseButton(e)) {
-                    Node clickedNode = findNodeAt(e.getX(), e.getY());
-                    if (clickedNode != null) {
+                    if (clickedNode == null) {
+
+                        String name = "N" + (graphManager.getGraph().getNodes().size() + 1);
+                        graphManager.addNode(name, e.getX(), e.getY());
+                    } else {
+                        // Lógica de Selección y Conexión
                         if (selectedNode == null) {
                             selectedNode = clickedNode;
+                        } else if (selectedNode.equals(clickedNode)) {
+                            selectedNode = null; // Deseleccionar 
                         } else {
-                            if (!selectedNode.equals(clickedNode)) {
-                                graphManager.addEdge(selectedNode, clickedNode);
-                            }
+                            graphManager.addEdge(selectedNode, clickedNode);
                             selectedNode = null;
                         }
+                    }
+                } else if (SwingUtilities.isRightMouseButton(e)) {
+                    if (clickedNode != null) {
+                        showPopupMenu(e, clickedNode);
                     }
                 }
                 repaint();
             }
         });
+
+        addMouseMotionListener(new MouseAdapter() {
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                if (draggingNode != null) {
+                    int newX = Math.max(15, Math.min(getWidth() - 15, e.getX()));
+                    int newY = Math.max(15, Math.min(getHeight() - 15, e.getY()));
+
+                    draggingNode.setX(newX);
+                    draggingNode.setY(newY);
+
+                    repaint();
+                }
+            }
+        });
+    }
+
+    private void handleNormalClicks(MouseEvent e) {
+        Node clickedNode = findNodeAt(e.getX(), e.getY());
+        if (SwingUtilities.isLeftMouseButton(e)) {
+            if (clickedNode == null) {
+                String name = "N" + (graphManager.getGraph().getNodes().size() + 1);
+                graphManager.addNode(name, e.getX(), e.getY());
+            } else {
+                if (selectedNode == null) {
+                    selectedNode = clickedNode;
+                } else if (selectedNode.equals(clickedNode)) {
+                    selectedNode = null;
+                } else {
+                    graphManager.addEdge(selectedNode, clickedNode);
+                    selectedNode = null;
+                }
+            }
+        } else if (SwingUtilities.isRightMouseButton(e)) {
+            if (clickedNode != null) {
+                showPopupMenu(e, clickedNode);
+            }
+        }
+        repaint();
+    }
+
+    private void showPopupMenu(MouseEvent e, Node node) {
+        JPopupMenu menu = new JPopupMenu();
+
+        JMenuItem deleteNode = new JMenuItem("Eliminar Nodo " + node.getLabel());
+        deleteNode.addActionListener(al -> {
+            graphManager.removeNode(node);
+            highlightedPath.clear(); // Limpiar ruta si se borra un nodo
+            repaint();
+        });
+
+        JMenuItem deleteEdges = new JMenuItem("Limpiar conexiones");
+        deleteEdges.addActionListener(al -> {
+            graphManager.getGraph().getEdges().removeIf(edge
+                    -> edge.getSource().equals(node) || edge.getDestination().equals(node));
+            repaint();
+        });
+
+        if (selectedNode != null && !selectedNode.equals(node)) {
+            JMenuItem deleteSpecificEdge = new JMenuItem("Eliminar conexión con " + selectedNode.getLabel());
+            deleteSpecificEdge.addActionListener(al -> {
+                graphManager.getGraph().removeEdge(selectedNode, node);
+                selectedNode = null;
+                repaint();
+            });
+            menu.add(deleteSpecificEdge);
+            menu.addSeparator();
+        }
+
+        menu.add(deleteNode);
+        menu.add(deleteEdges);
+        menu.show(this, e.getX(), e.getY());
     }
 
     public void setHighlightedPath(List<Node> path) {
