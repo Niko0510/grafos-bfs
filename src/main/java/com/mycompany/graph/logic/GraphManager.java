@@ -1,5 +1,6 @@
 package com.mycompany.graph.logic;
 
+import com.mycompany.graph.model.Edge;
 import com.mycompany.graph.model.Graph;
 import com.mycompany.graph.model.Node;
 import java.util.List;
@@ -66,6 +67,49 @@ public class GraphManager {
                     addEdge(nodes.get(i), nodes.get(j));
                 }
             }
+        }
+    }
+
+    public void applyForceLayoutStep(int width, int height) {
+        var nodes = graph.getNodes();
+        var edges = graph.getEdges();
+        if (nodes.isEmpty()) {
+            return;
+        }
+
+        double repulsionK = 5000.0;
+        double attractionK = 0.05;
+        double damping = 0.5;
+
+        for (Node n1 : nodes) {
+            double fx = 0, fy = 0;
+            for (Node n2 : nodes) {
+                if (n1 == n2) {
+                    continue;
+                }
+                double dx = n1.getX() - n2.getX();
+                double dy = n1.getY() - n2.getY();
+                double distSq = dx * dx + dy * dy + 0.1;
+                double f = repulsionK / distSq;
+                fx += dx * f;
+                fy += dy * f;
+            }
+
+            for (Edge edge : edges) {
+                if (edge.getSource().equals(n1) || edge.getDestination().equals(n1)) {
+                    Node other = edge.getSource().equals(n1) ? edge.getDestination() : edge.getSource();
+                    double dx = other.getX() - n1.getX();
+                    double dy = other.getY() - n1.getY();
+                    fx += dx * attractionK;
+                    fy += dy * attractionK;
+                }
+            }
+
+            int nextX = n1.getX() + (int) (fx * damping);
+            int nextY = n1.getY() + (int) (fy * damping);
+
+            n1.setX(Math.max(30, Math.min(width - 30, nextX)));
+            n1.setY(Math.max(30, Math.min(height - 30, nextY)));
         }
     }
 

@@ -22,6 +22,10 @@ public class Node {
         this.parent = null;
     }
 
+    public void setLabel(String label) {
+        this.label = label;
+    }
+
     // Getters y Setters
     public String getId() {
         return id;

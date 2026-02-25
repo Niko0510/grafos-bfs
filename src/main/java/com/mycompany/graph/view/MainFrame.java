@@ -78,7 +78,8 @@ public class MainFrame extends JFrame {
         sldDensity.setToolTipText("Densidad de conexiones");
         JButton btnGenerate = new JButton("Generar Grafo");
         JButton btnAnimate = new JButton("Animar Ruta");
-
+        JButton btnLayout = new JButton("Ordenar Grafo");
+        randomPanel.add(btnLayout);
         randomPanel.add(new JLabel("Nodos:"));
         randomPanel.add(txtNumNodes);
         randomPanel.add(new JLabel("Densidad:"));
@@ -132,55 +133,51 @@ public class MainFrame extends JFrame {
 
         // Botón: Ejecutar BFS
         btnBFS.addActionListener(e -> {
-            // Pedir datos
-            String startInput = JOptionPane.showInputDialog(this, "Número del Nodo de Inicio:");
-            String targetInput = JOptionPane.showInputDialog(this, "Número del Nodo Destino:");
+            String startInputRaw = JOptionPane.showInputDialog(this, "Inicio (Nombre o número):");
+            String targetInputRaw = JOptionPane.showInputDialog(this, "Destino (Nombre o número):");
 
-            if (startInput == null || targetInput == null) {
+            if (startInputRaw == null || targetInputRaw == null) {
                 return;
             }
 
-            if (!startInput.trim().matches("\\d+") || !targetInput.trim().matches("\\d+")) {
-                JOptionPane.showMessageDialog(this, "Solo números positivos.");
-                return;
-            }
-
-            // Buscar y asignar a las variables globales de la clase
+            // 1. Limpiamos las variables previas para buscar de nuevo
             lastStartNode = null;
             lastTargetNode = null;
-            String startLabel = "N" + startInput.trim();
-            String targetLabel = "N" + targetInput.trim();
 
+            String startInput = startInputRaw.trim();
+            String targetInput = targetInputRaw.trim();
+
+            // 2. Búsqueda flexible en la lista de nodos
             for (Node n : graphManager.getGraph().getNodes()) {
-                if (n.getLabel().equalsIgnoreCase(startLabel)) {
+                // Comprobar coincidencia exacta o con prefijo "N"
+                if (n.getLabel().equalsIgnoreCase(startInput) || n.getLabel().equalsIgnoreCase("N" + startInput)) {
                     lastStartNode = n;
                 }
-                if (n.getLabel().equalsIgnoreCase(targetLabel)) {
+                if (n.getLabel().equalsIgnoreCase(targetInput) || n.getLabel().equalsIgnoreCase("N" + targetInput)) {
                     lastTargetNode = n;
                 }
             }
 
+            // 3. Ejecución si se encontraron
             if (lastStartNode != null && lastTargetNode != null) {
                 long startTime = System.nanoTime();
-
                 List<Node> path = graphManager.calculateBFS(lastStartNode, lastTargetNode);
-
                 long endTime = System.nanoTime();
 
                 double durationMs = (endTime - startTime) / 1_000_000.0;
 
                 if (path.isEmpty()) {
-                    lblBfsTime.setText("Tiempo BFS: " + String.format("%.4f", durationMs) + " ms");
-                    lblPathLength.setText("Longitud Ruta: 0");
-                    JOptionPane.showMessageDialog(this, "Destino inalcanzable.");
+                    JOptionPane.showMessageDialog(this, "Inalcanzable.");
+                    graphPanel.setHighlightedPath(new ArrayList<>());
                 } else {
                     graphPanel.setHighlightedPath(path);
-
+                    // Actualizar Dashboard (si lo tienes)
                     lblBfsTime.setText("Tiempo BFS: " + String.format("%.4f", durationMs) + " ms");
-                    lblPathLength.setText("Longitud Ruta: " + (path.size() - 1) + " saltos");
+                    lblPathLength.setText("Longitud Ruta: " + (path.size() - 1));
                 }
+            } else {
+                JOptionPane.showMessageDialog(this, "Nodos no encontrados. Verifica los nombres.");
             }
-            updateGraphStats();
         });
         // Botón: Guardar
         btnSave.addActionListener(e -> {
@@ -228,18 +225,53 @@ public class MainFrame extends JFrame {
         });
 
         btnAnimate.addActionListener(e -> {
+            // Si no hay nodos guardados en memoria, forzamos al usuario a definirlos usando btnBFS
             if (lastStartNode == null || lastTargetNode == null) {
-                JOptionPane.showMessageDialog(this, "No hay una ruta previa. Por favor, define el inicio y fin.");
-                btnBFS.doClick();
+                JOptionPane.showMessageDialog(this, "No hay una ruta definida. Indica el inicio y fin primero.");
+                btnBFS.doClick(); // Simula presionar el botón BFS
                 return;
             }
 
+            // Volvemos a calcular la ruta por si el grafo cambió 
             List<Node> path = graphManager.calculateBFS(lastStartNode, lastTargetNode);
 
             if (!path.isEmpty()) {
-                graphPanel.animatePath(path); // Ejecuta la animación en el panel
+                graphPanel.animatePath(path);
             } else {
-                JOptionPane.showMessageDialog(this, "La ruta guardada ya no es válida o es inalcanzable.");
+                JOptionPane.showMessageDialog(this, "La ruta ya no es válida o el destino es inalcanzable.");
+            }
+        });
+
+        btnLayout.addActionListener(e -> {
+            Timer layoutTimer = new Timer(20, new java.awt.event.ActionListener() {
+                int iterations = 0;
+
+                @Override
+                public void actionPerformed(java.awt.event.ActionEvent evt) {
+                    graphManager.applyForceLayoutStep(graphPanel.getWidth(), graphPanel.getHeight());
+                    graphPanel.repaint();
+
+                    iterations++;
+                    if (iterations > 60) { // Se detiene tras 60 pasos
+                        ((Timer) evt.getSource()).stop();
+                    }
+                }
+            });
+            layoutTimer.start();
+        });
+
+        JButton btnClear = new JButton("Limpiar Todo");
+        controlPanel.add(btnClear);
+
+        btnClear.addActionListener(e -> {
+            int confirm = JOptionPane.showConfirmDialog(this, "¿Borrar todo el grafo actual?");
+            if (confirm == JOptionPane.YES_OPTION) {
+                graphManager.clearGraph();
+                lastStartNode = null;
+                lastTargetNode = null;
+                graphPanel.setHighlightedPath(new ArrayList<>());
+                graphPanel.repaint();
+                updateGraphStats(); // Si tienes el Dashboard
             }
         });
     }

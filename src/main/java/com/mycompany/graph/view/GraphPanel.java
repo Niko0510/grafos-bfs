@@ -41,23 +41,39 @@ public class GraphPanel extends JPanel {
 
             @Override
             public void mouseClicked(MouseEvent e) {
+                // Si estamos usando Ctrl, ignoramos
                 if (e.isControlDown()) {
                     return;
                 }
 
                 Node clickedNode = findNodeAt(e.getX(), e.getY());
 
+                if (e.getClickCount() == 2 && clickedNode != null) {
+                    String newName = JOptionPane.showInputDialog(GraphPanel.this,
+                            "Renombrar nodo:",
+                            clickedNode.getLabel());
+
+                    if (newName != null && !newName.trim().isEmpty()) {
+                        clickedNode.setLabel(newName.trim());
+                        repaint();
+                        if (onUpdate != null) {
+                            onUpdate.run();
+                        }
+                    }
+                    return;
+                }
+
                 if (SwingUtilities.isLeftMouseButton(e)) {
                     if (clickedNode == null) {
-
+                        // Crear nuevo nodo...
                         String name = "N" + (graphManager.getGraph().getNodes().size() + 1);
                         graphManager.addNode(name, e.getX(), e.getY());
                     } else {
-                        // Lógica de Selección y Conexión
+                        // Lógica de Selección y Conexión...
                         if (selectedNode == null) {
                             selectedNode = clickedNode;
                         } else if (selectedNode.equals(clickedNode)) {
-                            selectedNode = null; // Deseleccionar 
+                            selectedNode = null;
                         } else {
                             graphManager.addEdge(selectedNode, clickedNode);
                             selectedNode = null;
@@ -69,7 +85,9 @@ public class GraphPanel extends JPanel {
                     }
                 }
                 repaint();
-                onUpdate.run();
+                if (onUpdate != null) {
+                    onUpdate.run(); // Actualizar dashboard
+                }
             }
         });
 
