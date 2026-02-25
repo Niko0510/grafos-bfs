@@ -2,7 +2,6 @@ package com.mycompany.graph.model;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class Graph {
 
@@ -41,10 +40,22 @@ public class Graph {
      * lógica de creación.
      */
     public List<Node> getNeighbors(Node n) {
-        return edges.stream()
-                .filter(edge -> edge.getSource().equals(n))
-                .map(Edge::getDestination)
-                .collect(Collectors.toList());
+        List<Node> neighbors = new ArrayList<>();
+        for (Edge edge : edges) {
+            if (edge.getSource().getId().equals(n.getId())) {
+                neighbors.add(findActualNode(edge.getDestination()));
+            } else if (edge.getDestination().getId().equals(n.getId())) {
+                neighbors.add(findActualNode(edge.getSource()));
+            }
+        }
+        return neighbors;
+    }
+
+    private Node findActualNode(Node proxy) {
+        return nodes.stream()
+                .filter(n -> n.getId().equals(proxy.getId()))
+                .findFirst()
+                .orElse(proxy);
     }
 
     /**

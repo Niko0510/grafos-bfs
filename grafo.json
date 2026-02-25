@@ -1,0 +1,197 @@
+{
+  "nodes": [
+    {
+      "id": "27f6d05f-d3c1-4aac-b537-ddd990bd09cb",
+      "label": "N1",
+      "x": 248,
+      "y": 180,
+      "visited": true
+    },
+    {
+      "id": "03d1776b-e02e-4b43-9b23-b9a9c2295c6b",
+      "label": "N2",
+      "x": 448,
+      "y": 264,
+      "visited": false
+    },
+    {
+      "id": "93738708-cb7f-46a1-9a50-97d9fc373799",
+      "label": "N3",
+      "x": 285,
+      "y": 308,
+      "visited": false
+    },
+    {
+      "id": "9d429fad-0480-47e9-ad34-8cc78ee16650",
+      "label": "N4",
+      "x": 457,
+      "y": 427,
+      "visited": false
+    },
+    {
+      "id": "0a9ec134-d9d6-489b-991c-f7357c71b493",
+      "label": "N5",
+      "x": 650,
+      "y": 88,
+      "visited": false
+    },
+    {
+      "id": "69bb4910-c583-455c-b832-362bb5b64703",
+      "label": "N6",
+      "x": 726,
+      "y": 394,
+      "visited": false
+    },
+    {
+      "id": "232d8b6c-92ed-4edb-838c-a06cbaa67bb1",
+      "label": "N7",
+      "x": 632,
+      "y": 255,
+      "visited": false
+    },
+    {
+      "id": "054e7cf4-5eef-404d-aea8-78bea978fe68",
+      "label": "N8",
+      "x": 286,
+      "y": 314,
+      "visited": false
+    },
+    {
+      "id": "cc5f8052-5fb1-479e-88be-8d6562a82001",
+      "label": "N9",
+      "x": 630,
+      "y": 260,
+      "visited": false
+    }
+  ],
+  "edges": [
+    {
+      "source": {
+        "id": "03d1776b-e02e-4b43-9b23-b9a9c2295c6b",
+        "label": "N2",
+        "x": 448,
+        "y": 264,
+        "visited": false
+      },
+      "destination": {
+        "id": "27f6d05f-d3c1-4aac-b537-ddd990bd09cb",
+        "label": "N1",
+        "x": 248,
+        "y": 180,
+        "visited": true
+      }
+    },
+    {
+      "source": {
+        "id": "93738708-cb7f-46a1-9a50-97d9fc373799",
+        "label": "N3",
+        "x": 285,
+        "y": 308,
+        "visited": false
+      },
+      "destination": {
+        "id": "9d429fad-0480-47e9-ad34-8cc78ee16650",
+        "label": "N4",
+        "x": 457,
+        "y": 427,
+        "visited": false
+      }
+    },
+    {
+      "source": {
+        "id": "93738708-cb7f-46a1-9a50-97d9fc373799",
+        "label": "N3",
+        "x": 285,
+        "y": 308,
+        "visited": false
+      },
+      "destination": {
+        "id": "03d1776b-e02e-4b43-9b23-b9a9c2295c6b",
+        "label": "N2",
+        "x": 448,
+        "y": 264,
+        "visited": false
+      }
+    },
+    {
+      "source": {
+        "id": "03d1776b-e02e-4b43-9b23-b9a9c2295c6b",
+        "label": "N2",
+        "x": 448,
+        "y": 264,
+        "visited": false
+      },
+      "destination": {
+        "id": "69bb4910-c583-455c-b832-362bb5b64703",
+        "label": "N6",
+        "x": 726,
+        "y": 394,
+        "visited": false
+      }
+    },
+    {
+      "source": {
+        "id": "69bb4910-c583-455c-b832-362bb5b64703",
+        "label": "N6",
+        "x": 726,
+        "y": 394,
+        "visited": false
+      },
+      "destination": {
+        "id": "0a9ec134-d9d6-489b-991c-f7357c71b493",
+        "label": "N5",
+        "x": 650,
+        "y": 88,
+        "visited": false
+      }
+    },
+    {
+      "source": {
+        "id": "0a9ec134-d9d6-489b-991c-f7357c71b493",
+        "label": "N5",
+        "x": 650,
+        "y": 88,
+        "visited": false
+      },
+      "destination": {
+        "id": "9d429fad-0480-47e9-ad34-8cc78ee16650",
+        "label": "N4",
+        "x": 457,
+        "y": 427,
+        "visited": false
+      }
+    },
+    {
+      "source": {
+        "id": "27f6d05f-d3c1-4aac-b537-ddd990bd09cb",
+        "label": "N1",
+        "x": 248,
+        "y": 180,
+        "visited": true
+      },
+      "destination": {
+        "id": "232d8b6c-92ed-4edb-838c-a06cbaa67bb1",
+        "label": "N7",
+        "x": 632,
+        "y": 255,
+        "visited": false
+      }
+    },
+    {
+      "source": {
+        "id": "232d8b6c-92ed-4edb-838c-a06cbaa67bb1",
+        "label": "N7",
+        "x": 632,
+        "y": 255,
+        "visited": false
+      },
+      "destination": {
+        "id": "27f6d05f-d3c1-4aac-b537-ddd990bd09cb",
+        "label": "N1",
+        "x": 248,
+        "y": 180,
+        "visited": true
+      }
+    }
+  ]
+}
